@@ -79,17 +79,29 @@ def info (ticker : str) -> None:
     table.add_column("1y %")
     table.add_column("ma50")
 
+    price = data["lastPrice"]
+
+    def vs_price(value: float) -> str:
+        if value > price:
+            return f"[green]{value:.2f}[/green]"
+        if value < price:
+            return f"[red]{value:.2f}[/red]"
+        return f"{value:.2f}"
+
+    change = data["yearChange"]
+    color = "green" if change > 0 else "red" if change < 0 else "white"
+
     table.add_row(
         ticker.upper(),
-        str(data["lastPrice"]),
-        str(data["dayHigh"]),
-        str(data["dayLow"]),
+        f"{price:.2f}",
+        vs_price(data["dayHigh"]),
+        vs_price(data["dayLow"]),
         str(data["lastVolume"]),
         str(data["marketCap"]),
-        str(data["yearHigh"]),
-        str(data["yearLow"]),
-        str(data["yearChange"]),
-        str(data["fiftyDayAverage"]),
+        f"{data['yearHigh']:.2f}",
+        f"{data['yearLow']:.2f}",
+        f"[{color}]{change:+.1%}[/{color}]",
+        f"{data['fiftyDayAverage']:.2f}",
     )
 
     console.print(table)
