@@ -3,7 +3,7 @@ from stockmon.providers.base import DataProvider
 import yfinance as yf
 import pandas as pd
 import re
-IBOVESPA_STYLE = re.compile(r"[A-Za-z]{4}[0,9]{1,2}")
+IBOVESPA_STYLE = re.compile(r"[A-Za-z]{4}[0-9]{1,2}")
 
 class YFinanceProvider (DataProvider):
     def get_quote (self, ticker : str) -> dict:
