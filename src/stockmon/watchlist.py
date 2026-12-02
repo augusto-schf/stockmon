@@ -9,7 +9,8 @@ def load () -> list[str]:
     return json.loads(WATCHLIST_FILE.read_text())
 
 def save (tickers : list[str]) -> None:
-    """save the tickers in to the watchlist file"""    
+    """save the tickers in to the watchlist file""" 
+    tickers = sorted(tickers)
     APP_DIR.mkdir(parents=True, exist_ok=True)
     WATCHLIST_FILE.write_text(json.dumps(tickers, indent=2))
 
@@ -28,6 +29,7 @@ def add (tickers : list[str]) -> list[str]:
     return added
 
 def remove (tickers : list[str]) -> list[str]:
+    """removes tickers from the track list and returns the removed ones"""
     current = load()
     removed = []
 
