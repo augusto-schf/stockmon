@@ -1,5 +1,7 @@
 # import from my stuff
 from stockmon import watchlist
+from stockmon.providers import get_provider
+provider = get_provider()
 
 # import rich and typer stuff
 from rich import print as rprint
@@ -58,5 +60,36 @@ def list_() -> None:
     tickers = watchlist.load()
     for t in tickers:
         table.add_row(t)
+
+    console.print(table)
+
+@app.command(name="info")
+def info (ticker : str) -> None:
+    data = provider.get_quote(ticker)
+    table = Table(box=box.SIMPLE, header_style="dim")
+    
+    table.add_column("ticker")
+    table.add_column("price")
+    table.add_column("high")
+    table.add_column("low")
+    table.add_column("vol")
+    table.add_column("mcap")
+    table.add_column("52w hi")
+    table.add_column("52w lo")
+    table.add_column("1y %")
+    table.add_column("ma50")
+
+    table.add_row(
+        ticker.upper(),
+        str(data["lastPrice"]),
+        str(data["dayHigh"]),
+        str(data["dayLow"]),
+        str(data["lastVolume"]),
+        str(data["marketCap"]),
+        str(data["yearHigh"]),
+        str(data["yearLow"]),
+        str(data["yearChange"]),
+        str(data["fiftyDayAverage"]),
+    )
 
     console.print(table)
