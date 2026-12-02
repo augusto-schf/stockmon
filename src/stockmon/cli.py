@@ -1,5 +1,7 @@
+# import from my stuff
 from stockmon import watchlist
 
+# import rich and typer stuff
 from rich import print as rprint
 from rich import box
 from rich.console import Console
@@ -7,9 +9,10 @@ from rich.table import Table
 console = Console()
 
 import typer
-app = typer.Typer(help="Olá")
+app = typer.Typer(help="A CLI tool to track and analyse stock market data")
 
-@app.command(name="hello")
+# test command
+@app.command(name="hello", hidden=True)
 def hello() -> None:
     rprint("Hello, World!")
 
@@ -43,6 +46,7 @@ def untrack(tickers : list[str]) -> None:
 
 @app.command(name="list")
 def list_() -> None:
+    """list all tracked stocks"""
     table = Table(box=box.SIMPLE, header_style="dim")
 
     table.add_column("ticker")
