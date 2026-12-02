@@ -82,6 +82,7 @@ def info (ticker : str) -> None:
     price = data["lastPrice"]
 
     def vs_price(value: float) -> str:
+        """Verde se maior que o preço atual, vermelho se menor."""
         if value > price:
             return f"[green]{value:.2f}[/green]"
         if value < price:
@@ -98,10 +99,10 @@ def info (ticker : str) -> None:
         vs_price(data["dayLow"]),
         str(data["lastVolume"]),
         str(data["marketCap"]),
-        f"{data['yearHigh']:.2f}",
-        f"{data['yearLow']:.2f}",
+        vs_price(data["yearHigh"]),
+        vs_price(data["yearLow"]),
         f"[{color}]{change:+.1%}[/{color}]",
-        f"{data['fiftyDayAverage']:.2f}",
+        vs_price(data["fiftyDayAverage"]),
     )
 
     console.print(table)
