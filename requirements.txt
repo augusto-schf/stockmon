@@ -1,5 +1,6 @@
 # dependencies
 typer>=0.12
+rich>=13.0
 pandas>=2.0
 yfinance>=1.0
 

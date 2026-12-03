@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "stockmon"
 version = "0.1.0"
-description = "CLI tool to analyse stock info"
+description = "CLI tool to track and analyse stock market data"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -13,6 +13,7 @@ authors = [{ name = "Augusto S Huff", email = "al.augusto.huff@impatech.edu.br" 
 keywords = ["stocks", "cli", "finance", "b3", "typer"]
 dependencies = [
     "typer>=0.12",
+    "rich>=13.0",
     "pandas>=2.0",
     "yfinance>=1.0",
 ]
