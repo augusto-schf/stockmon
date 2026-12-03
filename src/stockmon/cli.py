@@ -13,6 +13,12 @@ console = Console()
 import typer
 app = typer.Typer(help="A CLI tool to track and analyse stock market data")
 
+from datetime import datetime
+
+def format_updated (fetched_at : str) -> str:
+    """convert the cache timestamp (UTC) to local time"""
+    return datetime.fromisoformat(fetched_at).astimezone().strftime("%d/%m %H:%M")
+
 # test command
 @app.command(name="hello", hidden=True)
 def hello() -> None:
@@ -22,7 +28,7 @@ def hello() -> None:
 @app.command(name="add", hidden=True)
 def track(tickers : list[str]) -> None:
     """add stocks to the track list"""
-    tickers = list(map(str.upper, tickers))
+    tickers = [watchlist.normalize_ticker(t) for t in tickers]
     added = watchlist.add(tickers)
     if not added:
         rprint("Nothing new to add")
@@ -36,7 +42,7 @@ def track(tickers : list[str]) -> None:
 @app.command(name="remove", hidden=True)
 def untrack(tickers : list[str]) -> None:
     """remove stocks from track list"""
-    tickers = list(map(lambda t : t.upper(), tickers))
+    tickers = [watchlist.normalize_ticker(t) for t in tickers]
     removed = watchlist.remove(tickers)
     if not removed:
         rprint("Nothing to remove")
@@ -56,53 +62,63 @@ def list_() -> None:
     table.add_column("last_date")
     table.add_column("last_change")
     table.add_column("last_percent")
+    table.add_column("updated")
 
-    tickers = watchlist.load()
+    tickers = [watchlist.normalize_ticker(t) for t in watchlist.load()]
+    if not tickers:
+        rprint("Watchlist is empty")
+        return
+
+    data = provider.get_quotes(tickers)
+
     for t in tickers:
-        table.add_row(t)
+        if t not in data.index:
+            table.add_row(t.removesuffix(".SA"), "-", "-", "-", "-", "-")
+            continue
+
+        row = data.loc[t]
+        pct = row["change_pct"]
+        color = "green" if pct > 0 else "red" if pct < 0 else "white"
+        table.add_row(
+            t.removesuffix(".SA"),
+            f"{row['price']:.2f}",
+            str(row["quote_date"])[:10],
+            f"[{color}]{row['change']:+.2f}[/{color}]",
+            f"[{color}]{pct:+.2f}%[/{color}]",
+            format_updated(row["fetched_at"]),
+        )
 
     console.print(table)
 
 @app.command(name="info")
-def info (ticker : str) -> None:
-    data = provider.get_quote(ticker)
+def info (tickers : list[str]) -> None:
+    tickers = [watchlist.normalize_ticker(t) for t in tickers]
+    data = provider.get_quotes(tickers)
+
+    if data.empty:
+        rprint("[yellow]Nenhuma cotação encontrada.[/yellow]")
+        raise typer.Exit(1)
+
     table = Table(box=box.SIMPLE, header_style="dim")
-    
-    table.add_column("ticker")
-    table.add_column("price")
-    table.add_column("high")
-    table.add_column("low")
-    table.add_column("vol")
-    table.add_column("mcap")
-    table.add_column("52w hi")
-    table.add_column("52w lo")
-    table.add_column("1y %")
-    table.add_column("ma50")
+    for col in ["ticker", "price", "change", "high", "low", "vol", "date", "updated"]:
+        table.add_column(col)
 
-    price = data["lastPrice"]
-
-    def vs_price(value: float) -> str:
-        """Verde se maior que o preço atual, vermelho se menor."""
-        if value > price:
-            return f"[green]{value:.2f}[/green]"
-        if value < price:
-            return f"[red]{value:.2f}[/red]"
-        return f"{value:.2f}"
-
-    change = data["yearChange"]
-    color = "green" if change > 0 else "red" if change < 0 else "white"
-
-    table.add_row(
-        ticker.upper(),
-        f"{price:.2f}",
-        vs_price(data["dayHigh"]),
-        vs_price(data["dayLow"]),
-        str(data["lastVolume"]),
-        str(data["marketCap"]),
-        vs_price(data["yearHigh"]),
-        vs_price(data["yearLow"]),
-        f"[{color}]{change:+.1%}[/{color}]",
-        vs_price(data["fiftyDayAverage"]),
-    )
+    for ticker, row in data.iterrows():
+        pct = row["change_pct"]
+        color = "green" if pct > 0 else "red" if pct < 0 else "white"
+        table.add_row(
+            ticker.removesuffix(".SA"),
+            f"{row['price']:.2f}",
+            f"[{color}]{pct:+.2f}%[/{color}]",
+            f"{row['high']:.2f}",
+            f"{row['low']:.2f}",
+            f"{int(row['volume']):,}",
+            str(row["quote_date"])[:10],
+            format_updated(row["fetched_at"]),
+        )
 
     console.print(table)
+
+    missing = set(tickers) - set(data.index)
+    if missing:
+        rprint(f"[yellow]Não encontrado: {', '.join(sorted(missing))}[/yellow]")

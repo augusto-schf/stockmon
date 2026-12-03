@@ -1,5 +1,14 @@
 import json
+import re
 from stockmon.config import APP_DIR, WATCHLIST_FILE
+
+IBOVESPA_STYLE = re.compile(r"^[A-Z]{4}[0-9]{1,2}(\.SA)?$")
+
+def normalize_ticker (ticker : str) -> str:
+    ticker = ticker.strip().upper()
+    if IBOVESPA_STYLE.match(ticker):
+        return ticker.removesuffix(".SA") + ".SA"
+    return ticker
 
 def load () -> list[str]:
     """load the list of tracking stocks"""
@@ -9,7 +18,7 @@ def load () -> list[str]:
     return json.loads(WATCHLIST_FILE.read_text())
 
 def save (tickers : list[str]) -> None:
-    """save the tickers in to the watchlist file""" 
+    """save the tickers in to the watchlist file"""
     tickers = sorted(tickers)
     APP_DIR.mkdir(parents=True, exist_ok=True)
     WATCHLIST_FILE.write_text(json.dumps(tickers, indent=2))

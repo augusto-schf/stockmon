@@ -7,7 +7,7 @@ import json
 
 class CachedProvider (DataProvider):
     def check_outdated(self, t):
-        return self.max_age < (self._now - t)
+        return self.max_age < (self._now() - t)
 
     def _load_cache(self) -> dict:
         try:
@@ -21,7 +21,7 @@ class CachedProvider (DataProvider):
         tmp.write_text(json.dumps(cache, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self.cached_path)
 
-    def __init__ (self, inner : DataProvider, cached_path : Path, max_age : float, now : Callable[[], datetime] | None = None) -> None:
+    def __init__ (self, inner : DataProvider, cached_path : Path, max_age : timedelta, now : Callable[[], datetime] | None = None) -> None:
         self.inner = inner
         self.cached_path = cached_path
         self.max_age = max_age
@@ -52,14 +52,10 @@ class CachedProvider (DataProvider):
                     cache[ticker] = entry
 
                 self._save_cache(cache)
-                
+
         # return the dataframe
         found = {t: cache[t] for t in tickers if t in cache}
         return pd.DataFrame.from_dict(found, orient="index")
-        
-
-    def get_quote (self, ticker : str) -> dict:
-        return self.get_quotes([ticker])
 
     def get_history(self, ticker, interval, period):
         pass

@@ -6,9 +6,6 @@ class DataProvider(ABC):
     def get_quotes(self, tickers : list[str]) -> pd.DataFrame: ...
 
     @abstractmethod
-    def get_quote(self, ticker : str) -> dict: ...
-
-    @abstractmethod
     def get_history(self, ticker : str, interval : str, period : str) -> pd.DataFrame: ...
 
     @abstractmethod
