@@ -3,6 +3,9 @@ import pandas as pd
 
 class DataProvider(ABC):
     @abstractmethod
+    def get_quotes(self, tickers : list[str]) -> pd.DataFrame: ...
+
+    @abstractmethod
     def get_quote(self, ticker : str) -> dict: ...
 
     @abstractmethod
