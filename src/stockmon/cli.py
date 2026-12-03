@@ -1,5 +1,6 @@
 # import from my stuff
 from stockmon import watchlist
+from stockmon.config import APP_DIR
 from stockmon.providers import get_provider
 provider = get_provider()
 
@@ -13,6 +14,14 @@ console = Console()
 import typer
 app = typer.Typer(help="A CLI tool to track and analyse stock market data")
 
+import sys
+if sys.argv[1:2] == ["--help"]:
+    from stockmon.banner import render_banner
+    banner = render_banner()
+    if banner is not None:
+        console.print(banner, end="")
+
+import shutil
 from datetime import datetime
 
 def format_updated (fetched_at : str) -> str:
@@ -23,6 +32,17 @@ def format_updated (fetched_at : str) -> str:
 @app.command(name="hello", hidden=True)
 def hello() -> None:
     rprint("Hello, World!")
+
+@app.command(name="reset")
+def reset() -> None:
+    """delete all stockmon user data (watchlist and cache)"""
+    answer = console.input("Are you sure? [green]Y[/green]/[red]N[/red] ")
+    if answer.strip().lower() not in ("y", "yes"):
+        rprint("Cancelled")
+        return
+
+    shutil.rmtree(APP_DIR, ignore_errors=True)
+    rprint(f"[red]Deleted {APP_DIR}[/red]")
 
 @app.command(name="track")
 @app.command(name="add", hidden=True)
