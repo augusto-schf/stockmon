@@ -2,12 +2,50 @@ from stockmon.providers.base import DataProvider
 import pandas as pd
 from pathlib import Path
 from collections.abc import Callable
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 import json
+from stockmon.config import B3_TIMEZONE, B3_OPEN, B3_CLOSE, B3_DATA_DELAY
+
+B3_TZ = ZoneInfo(B3_TIMEZONE)
+
+def _b3_session(day : date) -> tuple[datetime, datetime]:
+    """open and close (plus data delay) of the B3 session on a local date"""
+    open_ = datetime.combine(day, B3_OPEN, tzinfo=B3_TZ)
+    close = datetime.combine(day, B3_CLOSE, tzinfo=B3_TZ) + B3_DATA_DELAY
+    return open_, close
+
+def b3_is_open(now : datetime) -> bool:
+    """True if B3 is trading at the moment `now` (holidays not handled)"""
+    local = now.astimezone(B3_TZ)
+    if local.weekday() >= 5: # saturday or sunday
+        return False
+    open_, close = _b3_session(local.date())
+    return open_ <= local < close
+
+def b3_last_close(now : datetime) -> datetime:
+    """the most recent B3 close (plus data delay) before `now`"""
+    local = now.astimezone(B3_TZ)
+    day = local.date()
+    while True:
+        if day.weekday() < 5:
+            _, close = _b3_session(day)
+            if close <= local:
+                return close
+        day -= timedelta(days=1)
 
 class CachedProvider (DataProvider):
-    def check_outdated(self, t):
-        return self.max_age < (self._now() - t)
+    def check_outdated(self, ticker : str, fetched_at : datetime) -> bool:
+        now = self._now()
+        if fetched_at.tzinfo is None: # old cache entry without timezone: it was saved in UTC
+            fetched_at = fetched_at.replace(tzinfo=timezone.utc)
+
+        # non-B3 tickers, or B3 while trading: usual max_age rule
+        if not ticker.endswith(".SA") or b3_is_open(now):
+            return self.max_age < (now - fetched_at)
+
+        # B3 closed: refresh only once, to get the closing price
+        return fetched_at < b3_last_close(now)
 
     def _load_cache(self) -> dict:
         try:
@@ -35,7 +73,7 @@ class CachedProvider (DataProvider):
 
         # hold all the outdated ones
         for ticker in tickers:
-            if ticker not in cache or self.check_outdated(datetime.fromisoformat(cache[ticker]["fetched_at"])):
+            if ticker not in cache or self.check_outdated(ticker, datetime.fromisoformat(cache[ticker]["fetched_at"])):
                 outdated.append(ticker)
 
         # if has outdated, get data from they and save
