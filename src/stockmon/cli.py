@@ -14,6 +14,9 @@ console = Console()
 import typer
 app = typer.Typer(help="A CLI tool to track and analyse stock market data")
 
+from stockmon.commands.alert import alert_app
+app.add_typer(alert_app, name="alert")
+
 import sys
 if sys.argv[1:2] == ["--help"]:
     from stockmon.banner import render_banner
