@@ -35,14 +35,17 @@ def remove (id : int, id_ : int = -2) -> list[str]:
     removed = []
     new = []
 
-    if id > len(current) or id < 0:
-        raise IndexError()
-    if id_ == -2 or id_ < id:
+    if id_ == -2:
         id_ = id
+    elif id_ < id:
+        id, id_ = id_, id
+
+    if id >= len(current) or id < 0:
+        raise IndexError(f"alert {id} id dont exist")
 
     for i, a in enumerate(current):
         if id <= i <= id_:
-            removed.append(i)
+            removed.append(a)
         else:
             new.append(a)
 
