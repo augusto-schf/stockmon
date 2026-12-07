@@ -5,7 +5,6 @@ CLI tool to track stocks, set price alerts and export data — with B3 support.
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
 
-<!-- TODO: record the demo GIF and save it as docs/demo.gif -->
 ![demo](docs/demo.gif)
 
 > **Status:** under active development. Commands and file formats may change.
