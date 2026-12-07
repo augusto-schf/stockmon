@@ -1,7 +1,14 @@
 from stockmon import alerts
 from stockmon.cli import console
+from stockmon.alerts import load, save
 from stockmon.providers import get_provider
+from stockmon.notifiers import get_notifier
+notifier = get_notifier()
 provider = get_provider()
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from stockmon.config import B3_TIMEZONE
 
 from rich import print as rprint
 from rich import box
@@ -82,7 +89,7 @@ def remove(
 @alert_app.command()
 def check():
     """Verifica todos os alertas ativos uma vez."""
-    ...
+    _executar_check()
 
 
 @alert_app.command()
@@ -93,7 +100,41 @@ def watch(
     """Verifica os alertas repetidamente até você apertar Ctrl+C."""
     ...
 
+def evaluate(alert, price) -> bool:
+    type_, value= alert[1], alert[2]
+    match type_:
+        case "ABOVE":
+            return price > value
+        case "BELOW":
+            return price < value
+        case "CROSS_SMA":
+            return False
+
+def format_alert(alert, price) -> list[str]:
+    ticker, type_, value, _, __ = alert
+    match type_:
+        case "ABOVE":
+            return (f"Current price: R$ {price}", f"{ticker} ABOVE R$ {value}")
+        case "BELOW":
+            return (f"Current price: R$ {price}", f"{ticker} UNDER R$ {value}")
+        case "CROSS_SMA":
+            return ("","")
 
 def _executar_check():
-    """Lógica compartilhada por `check` e `watch`."""
-    ...
+    alerts_data = load()
+    all_tickers = list(set(i[0] for i in alerts_data))
+    tickers_data = provider.get_quotes(all_tickers)
+
+    for alert in alerts_data:
+        ticker, type_, value, was_true = alert[0], alert[1], alert[2], alert[3]
+        line = tickers_data.loc[ticker]
+        price = line["price"]
+
+        is_true = evaluate(alert, price)
+        alert[3] = is_true
+
+        if is_true and not was_true:
+            notifier.notify(*format_alert(alert, price))
+            alert[4] = datetime.now(ZoneInfo(B3_TIMEZONE)).isoformat(timespec="seconds")
+
+    save(alerts_data)

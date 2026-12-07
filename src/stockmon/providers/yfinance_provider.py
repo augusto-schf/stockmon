@@ -15,7 +15,7 @@ class YFinanceProvider (DataProvider):
 
         raw = yf.download(
             tickers,
-            period="5d",          # alguns dias para garantir o fechamento anterior (feriados, fim de semana)
+            period="5d",            # alguns dias para garantir o fechamento anterior (feriados, fim de semana)
             interval="1d",
             group_by="ticker",
             auto_adjust=False,

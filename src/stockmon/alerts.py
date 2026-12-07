@@ -1,6 +1,8 @@
 import json
-from stockmon.config import APP_DIR, ALERTS_FILE
+from stockmon.config import APP_DIR, ALERTS_FILE, B3_TIMEZONE
 from stockmon.watchlist import normalize_ticker
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 ALERT_TYPES = ["ABOVE", "BELOW", "CROSS_SMA", "CHANGE"]
 
@@ -21,9 +23,11 @@ def add (tickers : list[str], type : str, value : float) -> list[list]:
     current = load()
     added = []
 
+    now = datetime.now(ZoneInfo(B3_TIMEZONE)).isoformat(timespec="seconds")
+    
     for t in tickers:
         t = normalize_ticker(t.upper())
-        alert = [t, type.upper(), value]
+        alert = [t, type.upper(), value, False, now]
         if not alert in current:
             current.append(alert)
             added.append(alert)

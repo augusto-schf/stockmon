@@ -4,6 +4,7 @@ rich>=13.0
 pandas>=2.0
 yfinance>=1.0
 pillow>=10.0
+desktop-notifier>=6.3
 
 # dev
 pytest>=8.0
